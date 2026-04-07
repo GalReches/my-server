@@ -2,14 +2,24 @@
 <html>
 <head>
   <title>My First Server</title>
-  <style>
-    body { font-family: sans-serif; max-width: 600px; margin: 50px auto; }
-    h1 { color: #333; }
-  </style>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <h1>Welcome to My Server</h1>
-  <p>This page is being served by Node.js and Express.</p>
-  <p>I built this myself.</p>
+  <nav>
+    <span class="logo">My Server</span>
+    <ul>
+      <li><a href="/">Home</a></li>
+      <li><a href="/about">About</a></li>
+      <li><a href="/contact">Contact</a></li>
+    </ul>
+  </nav>
+
+  <main>
+    <h1>Welcome to My Server</h1>
+    <p>This page is being served by Node.js and Express.</p>
+  </main>
+  <footer>
+    <p>&copy; 2024 My Server &mdash; <a href="https://github.com">GitHub</a></p>
+  </footer>
 </body>
 </html>
