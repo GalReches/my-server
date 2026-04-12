@@ -36,11 +36,11 @@ app.get('/add-bookmark', (_req, res) => {
 });
 
 app.post('/api/bookmarks', (req, res) => {
-  const { title, url, category } = req.body;
-  if (!title || !url || !category) {
-    return res.status(400).json({ error: 'All fields are required.' });
+  const { title, url, note, folder, tags } = req.body;
+  if (!title || !url) {
+    return res.status(400).json({ error: 'Title and URL are required.' });
   }
-  console.log(`[bookmark] title=${title} url=${url} category=${category}`);
+  console.log(`[bookmark] title=${title} url=${url} folder=${folder || ''} tags=${(tags || []).join(',')} note=${note || ''}`);
   res.json({ ok: true });
 });
 

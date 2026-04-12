@@ -1,21 +1,30 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <title>Add Bookmark — My Server</title>
+  <title>Bookmarks</title>
   <link rel="stylesheet" href="style.css">
   <style>
+    /* ── Form card ── */
     .form-card {
       background: #fff;
       border: 1px solid #e0e0e0;
       border-radius: 12px;
       padding: 32px;
+      margin-bottom: 40px;
+    }
+
+    .form-card h2 {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 20px;
+      color: #111;
     }
 
     .form-group {
       display: flex;
       flex-direction: column;
       gap: 6px;
-      margin-bottom: 20px;
+      margin-bottom: 16px;
     }
 
     label {
@@ -24,7 +33,13 @@
       color: #555;
     }
 
-    input, select {
+    .optional {
+      font-weight: 400;
+      color: #aaa;
+      font-size: 0.8rem;
+    }
+
+    input, textarea, select {
       padding: 10px 14px;
       border: 1px solid #ddd;
       border-radius: 8px;
@@ -35,18 +50,55 @@
       transition: border-color 0.2s;
     }
 
-    input:focus, select:focus {
+    input:focus, textarea:focus, select:focus {
       outline: none;
       border-color: #888;
       background: #fff;
     }
 
-    select {
-      appearance: none;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%23999' d='M6 8L0 0h12z'/%3E%3C/svg%3E");
-      background-repeat: no-repeat;
-      background-position: right 14px center;
-      padding-right: 36px;
+    textarea {
+      resize: vertical;
+      min-height: 80px;
+    }
+
+    .field-error {
+      font-size: 0.8rem;
+      color: #c0392b;
+      min-height: 1em;
+    }
+
+    input.invalid, textarea.invalid {
+      border-color: #c0392b;
+      background: #fff8f8;
+    }
+
+    /* folder autocomplete */
+    .folder-wrap {
+      position: relative;
+    }
+
+    .autocomplete-list {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      background: #fff;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      z-index: 10;
+      overflow: hidden;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+
+    .autocomplete-list div {
+      padding: 9px 14px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      color: #333;
+    }
+
+    .autocomplete-list div:hover {
+      background: #f5f5f5;
     }
 
     button[type="submit"] {
@@ -60,22 +112,10 @@
       font-family: inherit;
       cursor: pointer;
       transition: background 0.2s;
+      margin-top: 4px;
     }
 
-    button[type="submit"]:hover {
-      background: #333;
-    }
-
-    .field-error {
-      font-size: 0.8rem;
-      color: #c0392b;
-      min-height: 1em;
-    }
-
-    input.invalid, select.invalid {
-      border-color: #c0392b;
-      background: #fff8f8;
-    }
+    button[type="submit"]:hover { background: #333; }
 
     .success-banner {
       display: none;
@@ -88,32 +128,41 @@
       font-size: 0.95rem;
     }
 
-    .success-banner.visible {
-      display: block;
-    }
+    .success-banner.visible { display: block; }
 
-    .search-bar {
+    /* ── Toolbar ── */
+    .toolbar {
       display: flex;
       gap: 10px;
       margin-bottom: 20px;
+      align-items: center;
     }
 
-    .search-bar input {
+    .toolbar input {
       flex: 1;
     }
 
-    .search-bar select {
+    .toolbar select {
       width: 160px;
       flex-shrink: 0;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%23999' d='M6 8L0 0h12z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 14px center;
+      padding-right: 36px;
     }
 
-    .section-title {
-      font-size: 0.8rem;
-      font-weight: 600;
+    /* ── Bookmark list ── */
+    .folder-group { margin-bottom: 28px; }
+
+    .folder-heading {
+      font-size: 0.75rem;
+      font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.08em;
-      color: #999;
-      margin-bottom: 12px;
+      color: #888;
+      margin-bottom: 8px;
+      padding-left: 2px;
     }
 
     .bookmark-list {
@@ -128,7 +177,7 @@
       border-radius: 10px;
       padding: 14px 16px;
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       justify-content: space-between;
       gap: 12px;
     }
@@ -136,8 +185,9 @@
     .bookmark-info {
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 3px;
       overflow: hidden;
+      flex: 1;
     }
 
     .bookmark-title {
@@ -148,7 +198,7 @@
       text-overflow: ellipsis;
     }
 
-    .bookmark-meta {
+    .bookmark-url {
       font-size: 0.8rem;
       color: #999;
       white-space: nowrap;
@@ -156,28 +206,19 @@
       text-overflow: ellipsis;
     }
 
+    .bookmark-note {
+      font-size: 0.85rem;
+      color: #777;
+      margin-top: 2px;
+      line-height: 1.4;
+    }
+
     .bookmark a {
       color: inherit;
       text-decoration: none;
     }
 
-    .bookmark a:hover .bookmark-title {
-      text-decoration: underline;
-    }
-
-    .category-group {
-      margin-bottom: 24px;
-    }
-
-    .category-heading {
-      font-size: 0.75rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: #888;
-      margin-bottom: 8px;
-      padding-left: 2px;
-    }
+    .bookmark a:hover .bookmark-title { text-decoration: underline; }
 
     .bookmark-actions {
       display: flex;
@@ -196,16 +237,10 @@
       transition: border-color 0.2s, color 0.2s;
     }
 
-    .edit-btn:hover {
-      border-color: #888;
-      color: #333;
-    }
+    .edit-btn:hover { border-color: #888; color: #333; }
+    .delete-btn:hover { border-color: #e55; color: #e55; }
 
-    .delete-btn:hover {
-      border-color: #e55;
-      color: #e55;
-    }
-
+    /* ── Inline edit ── */
     .inline-edit {
       display: flex;
       flex-direction: column;
@@ -216,10 +251,12 @@
       border-radius: 10px;
     }
 
-    .inline-edit input, .inline-edit select {
+    .inline-edit input, .inline-edit textarea {
       padding: 8px 12px;
       font-size: 0.9rem;
     }
+
+    .inline-edit textarea { min-height: 60px; }
 
     .inline-edit-actions {
       display: flex;
@@ -254,6 +291,28 @@
 
     .cancel-btn:hover { border-color: #888; color: #333; }
 
+    .bookmark-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 6px;
+    }
+
+    .tag {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 500;
+      background: #f0f0f0;
+      color: #555;
+      border-radius: 4px;
+      padding: 2px 8px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .tag:hover { background: #e0e0e0; color: #111; }
+    .tag.active { background: #111; color: #fff; }
+
     .empty {
       text-align: center;
       color: #bbb;
@@ -261,37 +320,38 @@
       padding: 32px 0;
     }
 
+    /* ── Dark mode ── */
     @media (prefers-color-scheme: dark) {
       .form-card {
         background: #1e1e1e;
         border-color: #2e2e2e;
       }
 
+      .form-card h2 { color: #f0f0f0; }
       label { color: #aaa; }
 
-      input, select {
+      input, textarea, select {
         background: #2a2a2a;
         border-color: #3a3a3a;
         color: #e0e0e0;
       }
 
-      input:focus, select:focus {
+      input:focus, textarea:focus, select:focus {
         border-color: #888;
         background: #2e2e2e;
       }
 
-      select {
+      .toolbar select {
         background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%23666' d='M6 8L0 0h12z'/%3E%3C/svg%3E");
       }
 
-      button[type="submit"] {
-        background: #e0e0e0;
-        color: #111;
+      input.invalid, textarea.invalid {
+        border-color: #c0392b;
+        background: #2a1a1a;
       }
 
-      button[type="submit"]:hover {
-        background: #fff;
-      }
+      button[type="submit"] { background: #e0e0e0; color: #111; }
+      button[type="submit"]:hover { background: #fff; }
 
       .success-banner {
         background: #1a2e1a;
@@ -299,20 +359,24 @@
         color: #7ec87e;
       }
 
-      input.invalid, select.invalid {
-        border-color: #c0392b;
-        background: #2a1a1a;
+      .autocomplete-list {
+        background: #1e1e1e;
+        border-color: #3a3a3a;
       }
+
+      .autocomplete-list div { color: #e0e0e0; }
+      .autocomplete-list div:hover { background: #2a2a2a; }
+
+      .folder-heading { color: #555; }
 
       .bookmark {
         background: #1e1e1e;
         border-color: #2e2e2e;
       }
 
-      .category-heading { color: #555; }
-      .bookmark-meta { color: #666; }
-      .section-title { color: #555; }
-      .empty { color: #444; }
+      .bookmark-url { color: #666; }
+      .bookmark-note { color: #888; }
+
       .edit-btn, .delete-btn { border-color: #3a3a3a; color: #666; }
       .edit-btn:hover { border-color: #888; color: #ccc; }
       .delete-btn:hover { border-color: #e55; color: #e55; }
@@ -322,6 +386,12 @@
       .save-btn:hover { background: #fff; }
       .cancel-btn { border-color: #3a3a3a; color: #888; }
       .cancel-btn:hover { border-color: #888; color: #ccc; }
+
+      .tag { background: #2a2a2a; color: #aaa; }
+      .tag:hover { background: #3a3a3a; color: #e0e0e0; }
+      .tag.active { background: #e0e0e0; color: #111; }
+
+      .empty { color: #444; }
     }
   </style>
 </head>
@@ -336,14 +406,13 @@
   </nav>
 
   <main>
-    <h1>Add Bookmark</h1>
-    <p style="margin-bottom: 28px;">Save a link with a title and category.</p>
+    <h1>Bookmarks</h1>
 
+    <!-- Add form -->
     <div class="form-card">
-      <div class="success-banner" id="success-banner">
-        Bookmark saved!
-      </div>
-      <form id="bookmark-form">
+      <h2>Add Bookmark</h2>
+      <div class="success-banner" id="success-banner">Bookmark saved!</div>
+      <form id="bookmark-form" autocomplete="off">
         <div class="form-group">
           <label for="title">Title</label>
           <input type="text" id="title" name="title" placeholder="e.g. MDN Web Docs">
@@ -355,34 +424,42 @@
           <span class="field-error" id="url-error"></span>
         </div>
         <div class="form-group">
-          <label for="category">Category</label>
-          <select id="category" name="category">
-            <option value="">— Select a category —</option>
-            <option value="tech">Tech</option>
-            <option value="design">Design</option>
-            <option value="news">News</option>
-            <option value="tools">Tools</option>
-            <option value="other">Other</option>
-          </select>
-          <span class="field-error" id="category-error"></span>
+          <label for="note">Note <span class="optional">(optional)</span></label>
+          <textarea id="note" name="note" placeholder="Why you saved this…"></textarea>
+        </div>
+        <div class="form-group">
+          <label for="folder">Folder <span class="optional">(optional)</span></label>
+          <div class="folder-wrap">
+            <input type="text" id="folder" name="folder" placeholder="e.g. Design, Work…">
+            <div class="autocomplete-list" id="autocomplete" style="display:none;"></div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="tags">Tags <span class="optional">(optional, comma-separated)</span></label>
+          <input type="text" id="tags" name="tags" placeholder="e.g. css, tutorial, reference">
         </div>
         <button type="submit">Save Bookmark</button>
       </form>
     </div>
 
-    <div id="saved-section" style="margin-top: 40px;">
-      <div class="search-bar">
+    <!-- List -->
+    <div id="list-section">
+      <div class="toolbar">
         <input type="text" id="search-input" placeholder="Search bookmarks…" autocomplete="off">
-        <select id="filter-category">
-          <option value="">All categories</option>
-          <option value="tech">Tech</option>
-          <option value="design">Design</option>
-          <option value="news">News</option>
-          <option value="tools">Tools</option>
-          <option value="other">Other</option>
+        <select id="filter-folder">
+          <option value="">All folders</option>
+        </select>
+        <select id="filter-tag">
+          <option value="">All tags</option>
+        </select>
+        <select id="sort-select">
+          <option value="newest">Newest</option>
+          <option value="oldest">Oldest</option>
+          <option value="alpha">A–Z</option>
+          <option value="used">Most used</option>
         </select>
       </div>
-      <div class="bookmark-list" id="bookmark-list"></div>
+      <div id="bookmark-list"></div>
     </div>
   </main>
 
@@ -391,18 +468,12 @@
   </footer>
 
   <script>
-    const form = document.getElementById('bookmark-form');
-    const banner = document.getElementById('success-banner');
-    const list = document.getElementById('bookmark-list');
-    const searchInput = document.getElementById('search-input');
-    const filterCategory = document.getElementById('filter-category');
+    const STORAGE_KEY = 'bookmarks_v2';
 
-    const URL_RE = /^https?:\/\/.+/;
-    const STORAGE_KEY = 'bookmarks';
-    const CATEGORIES = ['tech', 'design', 'news', 'tools', 'other'];
 
-    let editingIndex = null;
+    let editingId = null;
 
+    // ── Storage ──────────────────────────────────────────────
     function getBookmarks() {
       return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
     }
@@ -411,170 +482,262 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(bookmarks));
     }
 
+    // ── Helpers ──────────────────────────────────────────────
     function escapeHtml(str) {
-      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
     }
 
+    function getFolders() {
+      const folders = [...new Set(getBookmarks().map(b => b.folder).filter(Boolean))];
+      return folders.sort();
+    }
+
+    function parseTags(str) {
+      return str.split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
+    }
+
+    function getAllTags() {
+      const tags = new Set();
+      getBookmarks().forEach(b => (b.tags || []).forEach(t => tags.add(t)));
+      return [...tags].sort();
+    }
+
+    // ── Folder & tag filter dropdowns ────────────────────────
+    function refreshFolderFilter() {
+      const sel = document.getElementById('filter-folder');
+      const current = sel.value;
+      sel.innerHTML = '<option value="">All folders</option>' +
+        getFolders().map(f => `<option value="${escapeHtml(f)}"${f === current ? ' selected' : ''}>${escapeHtml(f)}</option>`).join('');
+    }
+
+    function refreshTagFilter() {
+      const sel = document.getElementById('filter-tag');
+      const current = sel.value;
+      sel.innerHTML = '<option value="">All tags</option>' +
+        getAllTags().map(t => `<option value="${escapeHtml(t)}"${t === current ? ' selected' : ''}>${escapeHtml(t)}</option>`).join('');
+    }
+
+    const folderInput = document.getElementById('folder');
+    const autocompleteEl = document.getElementById('autocomplete');
+
+    folderInput.addEventListener('input', () => {
+      const q = folderInput.value.trim().toLowerCase();
+      const matches = getFolders().filter(f => f.toLowerCase().includes(q) && f.toLowerCase() !== q);
+      if (!q || matches.length === 0) { autocompleteEl.style.display = 'none'; return; }
+      autocompleteEl.innerHTML = matches.map(f => `<div>${escapeHtml(f)}</div>`).join('');
+      autocompleteEl.style.display = 'block';
+    });
+
+    autocompleteEl.addEventListener('mousedown', (e) => {
+      if (e.target.tagName === 'DIV') {
+        folderInput.value = e.target.textContent;
+        autocompleteEl.style.display = 'none';
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!folderInput.contains(e.target) && !autocompleteEl.contains(e.target)) {
+        autocompleteEl.style.display = 'none';
+      }
+    });
+
+    // ── Render ───────────────────────────────────────────────
     function render() {
-      const query = searchInput.value.trim().toLowerCase();
-      const categoryFilter = filterCategory.value;
+      const query = document.getElementById('search-input').value.trim().toLowerCase();
+      const folderFilter = document.getElementById('filter-folder').value;
+      const tagFilter = document.getElementById('filter-tag').value;
+      const sort = document.getElementById('sort-select').value;
 
-      let bookmarks = getBookmarks().map((b, i) => ({ ...b, index: i }));
+      let bookmarks = getBookmarks();
 
-      if (categoryFilter) {
-        bookmarks = bookmarks.filter(b => b.category === categoryFilter);
-      }
-      if (query) {
-        bookmarks = bookmarks.filter(b =>
-          b.title.toLowerCase().includes(query) || b.url.toLowerCase().includes(query)
-        );
-      }
+      if (folderFilter) bookmarks = bookmarks.filter(b => b.folder === folderFilter);
+      if (tagFilter) bookmarks = bookmarks.filter(b => (b.tags || []).includes(tagFilter));
+      if (query) bookmarks = bookmarks.filter(b =>
+        b.title.toLowerCase().includes(query) ||
+        b.url.toLowerCase().includes(query) ||
+        (b.note || '').toLowerCase().includes(query) ||
+        (b.tags || []).some(t => t.includes(query))
+      );
+
+      if (sort === 'newest') bookmarks.sort((a, b) => b.createdAt - a.createdAt);
+      else if (sort === 'oldest') bookmarks.sort((a, b) => a.createdAt - b.createdAt);
+      else if (sort === 'alpha') bookmarks.sort((a, b) => a.title.localeCompare(b.title));
+      else if (sort === 'used') bookmarks.sort((a, b) => (b.openCount || 0) - (a.openCount || 0));
+
+      const listEl = document.getElementById('bookmark-list');
 
       if (bookmarks.length === 0) {
-        list.innerHTML = `<div class="empty">${query || categoryFilter ? 'No matching bookmarks.' : 'No bookmarks yet.'}</div>`;
+        listEl.innerHTML = `<div class="empty">${query || folderFilter ? 'No matching bookmarks.' : 'No bookmarks yet. Add one above.'}</div>`;
         return;
       }
 
-      // Group by category, preserving insertion order of first occurrence
+      // Group by folder (ungrouped = no folder)
       const groups = {};
       bookmarks.forEach(b => {
-        if (!groups[b.category]) groups[b.category] = [];
-        groups[b.category].push(b);
+        const key = b.folder || '';
+        if (!groups[key]) groups[key] = [];
+        groups[key].push(b);
       });
 
-      list.innerHTML = Object.entries(groups).map(([category, items]) => `
-        <div class="category-group">
-          <div class="category-heading">${escapeHtml(category)}</div>
-          ${items.map(b => b.index === editingIndex ? `
-            <div class="inline-edit" id="inline-edit-${b.index}">
-              <input type="text" id="edit-title" value="${escapeHtml(b.title)}" placeholder="Title">
-              <input type="text" id="edit-url" value="${escapeHtml(b.url)}" placeholder="https://example.com">
-              <select id="edit-category">
-                ${CATEGORIES.map(c => `<option value="${c}"${b.category === c ? ' selected' : ''}>${c.charAt(0).toUpperCase() + c.slice(1)}</option>`).join('')}
-              </select>
-              <div class="inline-edit-actions">
-                <button class="save-btn" onclick="saveEdit(${b.index})">Save</button>
-                <button class="cancel-btn" onclick="cancelEdit()">Cancel</button>
-              </div>
-            </div>
-          ` : `
-            <div class="bookmark">
-              <div class="bookmark-info">
-                <a href="${escapeHtml(b.url)}" target="_blank" rel="noopener">
-                  <div class="bookmark-title">${escapeHtml(b.title)}</div>
-                  <div class="bookmark-meta">${escapeHtml(b.url)}</div>
-                </a>
-              </div>
-              <div class="bookmark-actions">
-                <button class="edit-btn" onclick="editBookmark(${b.index})">Edit</button>
-                <button class="delete-btn" onclick="deleteBookmark(${b.index})">Delete</button>
-              </div>
-            </div>
-          `).join('')}
+      // Sort group keys: named folders first (alpha), then ungrouped
+      const keys = Object.keys(groups).sort((a, b) => {
+        if (a === '') return 1;
+        if (b === '') return -1;
+        return a.localeCompare(b);
+      });
+
+      listEl.innerHTML = keys.map(key => `
+        <div class="folder-group">
+          ${key ? `<div class="folder-heading">${escapeHtml(key)}</div>` : ''}
+          <div class="bookmark-list">
+            ${groups[key].map(b => b.id === editingId ? renderInlineEdit(b) : renderBookmark(b)).join('')}
+          </div>
         </div>
       `).join('');
     }
 
-    function deleteBookmark(index) {
-      const bookmarks = getBookmarks();
-      bookmarks.splice(index, 1);
-      saveBookmarks(bookmarks);
-      if (editingIndex === index) editingIndex = null;
+    function renderBookmark(b) {
+      const tagHtml = (b.tags || []).length
+        ? `<div class="bookmark-tags">${(b.tags).map(t => `<span class="tag" onclick="filterByTag('${escapeHtml(t)}')">${escapeHtml(t)}</span>`).join('')}</div>`
+        : '';
+      return `
+        <div class="bookmark" id="bm-${b.id}">
+          <div class="bookmark-info">
+            <a href="${escapeHtml(b.url)}" target="_blank" rel="noopener" onclick="trackOpen('${b.id}')">
+              <div class="bookmark-title">${escapeHtml(b.title)}</div>
+              <div class="bookmark-url">${escapeHtml(b.url)}</div>
+            </a>
+            ${b.note ? `<div class="bookmark-note">${escapeHtml(b.note)}</div>` : ''}
+            ${tagHtml}
+          </div>
+          <div class="bookmark-actions">
+            <button class="edit-btn" onclick="startEdit('${b.id}')">Edit</button>
+            <button class="delete-btn" onclick="deleteBookmark('${b.id}')">Delete</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderInlineEdit(b) {
+      return `
+        <div class="inline-edit">
+          <input type="text" id="edit-title" value="${escapeHtml(b.title)}" placeholder="Title">
+          <input type="text" id="edit-url" value="${escapeHtml(b.url)}" placeholder="https://example.com">
+          <textarea id="edit-note" placeholder="Note (optional)">${escapeHtml(b.note || '')}</textarea>
+          <input type="text" id="edit-folder" value="${escapeHtml(b.folder || '')}" placeholder="Folder (optional)">
+          <input type="text" id="edit-tags" value="${escapeHtml((b.tags || []).join(', '))}" placeholder="Tags (optional, comma-separated)">
+          <div class="inline-edit-actions">
+            <button class="save-btn" onclick="saveEdit('${b.id}')">Save</button>
+            <button class="cancel-btn" onclick="cancelEdit()">Cancel</button>
+          </div>
+        </div>
+      `;
+    }
+
+    // ── CRUD ─────────────────────────────────────────────────
+    function deleteBookmark(id) {
+      saveBookmarks(getBookmarks().filter(b => b.id !== id));
+      if (editingId === id) editingId = null;
+      refreshFolderFilter();
+      refreshTagFilter();
       render();
     }
 
-    function editBookmark(index) {
-      editingIndex = index;
+    function startEdit(id) {
+      editingId = id;
       render();
       document.getElementById('edit-title').focus();
     }
 
     function cancelEdit() {
-      editingIndex = null;
+      editingId = null;
       render();
     }
 
-    function saveEdit(index) {
+    function saveEdit(id) {
       const title = document.getElementById('edit-title').value.trim();
       const url = document.getElementById('edit-url').value.trim();
-      const category = document.getElementById('edit-category').value;
+      const note = document.getElementById('edit-note').value.trim();
+      const folder = document.getElementById('edit-folder').value.trim();
 
-      if (!title || !url || !URL_RE.test(url)) {
-        if (!title) document.getElementById('edit-title').classList.add('invalid');
-        if (!url || !URL_RE.test(url)) document.getElementById('edit-url').classList.add('invalid');
-        return;
-      }
+      let valid = true;
+      if (!title) { document.getElementById('edit-title').classList.add('invalid'); valid = false; }
+      else document.getElementById('edit-title').classList.remove('invalid');
+      if (!url) { document.getElementById('edit-url').classList.add('invalid'); valid = false; }
+      else document.getElementById('edit-url').classList.remove('invalid');
+      if (!valid) return;
 
+      const tags = parseTags(document.getElementById('edit-tags').value);
       const bookmarks = getBookmarks();
-      bookmarks[index] = { title, url, category };
+      const idx = bookmarks.findIndex(b => b.id === id);
+      if (idx !== -1) bookmarks[idx] = { ...bookmarks[idx], title, url, note, folder, tags };
       saveBookmarks(bookmarks);
-      editingIndex = null;
+      editingId = null;
+      refreshFolderFilter();
+      refreshTagFilter();
       render();
     }
 
+    function filterByTag(tag) {
+      document.getElementById('filter-tag').value = tag;
+      render();
+    }
+
+    function trackOpen(id) {
+      const bookmarks = getBookmarks();
+      const b = bookmarks.find(b => b.id === id);
+      if (b) { b.openCount = (b.openCount || 0) + 1; saveBookmarks(bookmarks); }
+    }
+
+    // ── Form validation ───────────────────────────────────────
     function setError(id, msg) {
       const el = document.getElementById(id);
       const span = document.getElementById(id + '-error');
-      if (msg) {
-        el.classList.add('invalid');
-        span.textContent = msg;
-      } else {
-        el.classList.remove('invalid');
-        span.textContent = '';
-      }
+      if (msg) { el.classList.add('invalid'); span.textContent = msg; }
+      else { el.classList.remove('invalid'); span.textContent = ''; }
     }
 
     function validate() {
-      const title = form.title.value.trim();
-      const url = form.url.value.trim();
-      const category = form.category.value;
+      const title = document.getElementById('title').value.trim();
+      const url = document.getElementById('url').value.trim();
       let valid = true;
-
-      if (!title) {
-        setError('title', 'Title is required.');
-        valid = false;
-      } else {
-        setError('title', '');
-      }
-
-      if (!url) {
-        setError('url', 'URL is required.');
-        valid = false;
-      } else if (!URL_RE.test(url)) {
-        setError('url', 'Enter a valid URL starting with http:// or https://');
-        valid = false;
-      } else {
-        setError('url', '');
-      }
-
-      if (!category) {
-        setError('category', 'Please select a category.');
-        valid = false;
-      } else {
-        setError('category', '');
-      }
-
+      if (!title) { setError('title', 'Title is required.'); valid = false; }
+      else setError('title', '');
+      if (!url) { setError('url', 'URL is required.'); valid = false; }
+      else setError('url', '');
       return valid;
     }
 
     ['title', 'url'].forEach(id => {
       document.getElementById(id).addEventListener('input', () => setError(id, ''));
     });
-    document.getElementById('category').addEventListener('change', () => setError('category', ''));
+
+    // ── Submit ────────────────────────────────────────────────
+    const form = document.getElementById('bookmark-form');
+    const banner = document.getElementById('success-banner');
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!validate()) return;
 
+      const bookmark = {
+        id: crypto.randomUUID(),
+        title: document.getElementById('title').value.trim(),
+        url: document.getElementById('url').value.trim(),
+        note: document.getElementById('note').value.trim(),
+        folder: document.getElementById('folder').value.trim(),
+        tags: parseTags(document.getElementById('tags').value),
+        createdAt: Date.now(),
+        openCount: 0,
+      };
+
       const btn = form.querySelector('button[type="submit"]');
       btn.disabled = true;
       btn.textContent = 'Saving…';
-
-      const bookmark = {
-        title: form.title.value.trim(),
-        url: form.url.value.trim(),
-        category: form.category.value,
-      };
 
       try {
         const res = await fetch('/api/bookmarks', {
@@ -587,10 +750,13 @@
           const bookmarks = getBookmarks();
           bookmarks.unshift(bookmark);
           saveBookmarks(bookmarks);
+          form.reset();
+          autocompleteEl.style.display = 'none';
+          refreshFolderFilter();
+          refreshTagFilter();
           render();
           banner.classList.add('visible');
-          form.reset();
-          setTimeout(() => banner.classList.remove('visible'), 5000);
+          setTimeout(() => banner.classList.remove('visible'), 4000);
         } else {
           alert('Something went wrong. Please try again.');
         }
@@ -602,9 +768,15 @@
       }
     });
 
-    searchInput.addEventListener('input', render);
-    filterCategory.addEventListener('change', render);
+    // ── Toolbar events ────────────────────────────────────────
+    document.getElementById('search-input').addEventListener('input', render);
+    document.getElementById('filter-folder').addEventListener('change', render);
+    document.getElementById('filter-tag').addEventListener('change', render);
+    document.getElementById('sort-select').addEventListener('change', render);
 
+    // ── Init ──────────────────────────────────────────────────
+    refreshFolderFilter();
+    refreshTagFilter();
     render();
   </script>
 </body>
